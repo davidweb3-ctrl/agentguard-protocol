@@ -1,17 +1,24 @@
 # Architecture
 
+AgentGuard is middleware for policy-controlled agent payments. The middleware is the first integration surface for APIs, MCP tools, and agent apps; the Solana policy vault and receipt model remain the enforcement backend.
+
+The current Express helper lives inside the x402 demo API as a demo-scoped integration surface. A published `@agentguard/middleware` package is post-MVP work.
+
+For the product-level middleware-first architecture, see [MIDDLEWARE_FIRST_ARCHITECTURE.md](./MIDDLEWARE_FIRST_ARCHITECTURE.md).
+
 ## Components
 
 ```text
 Agent Client
-  -> calls protected API
-  -> receives 402 challenge
+  -> calls protected API or MCP tool
+  -> receives AgentGuard payment challenge
   -> builds agent_pay transaction with SDK
-  -> retries API with transaction signature
+  -> retries with receipt proof
 
-x402 Demo API
-  -> returns payment terms
-  -> verifies receipt state or signature
+AgentGuard Middleware
+  -> protects paid routes
+  -> returns 402-style challenges when proof is missing
+  -> verifies PaymentReceipt PDA state
   -> returns paid resource
 
 Anchor Program

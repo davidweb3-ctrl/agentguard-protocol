@@ -4,9 +4,9 @@
 
 Agent spending will become infrastructure, not just a wallet feature.
 
-Autonomous agents will need to pay for APIs, data, model calls, storage, messaging, compute, and on-chain services. Giving every agent unrestricted wallet access is too risky. AgentGuard Protocol turns agent payments into a controlled, auditable, policy-governed workflow.
+Autonomous agents will need to pay for APIs, data, model calls, storage, messaging, compute, and on-chain services. Giving every agent unrestricted wallet access is too risky. AgentGuard Protocol turns agent payments into a controlled, auditable, policy-governed workflow that starts where paid resources are unlocked: middleware.
 
-The business opportunity is to become the policy and receipt layer for autonomous agent spending on Solana.
+The business opportunity is to become the middleware-first policy and receipt layer for autonomous agent spending on Solana.
 
 ## Target Customers
 
@@ -29,7 +29,7 @@ Paid API providers that want to accept agent payments.
 They need:
 
 - verifiable payment proofs
-- reusable x402-style challenge flows
+- reusable route protection middleware
 - low-friction Solana settlement
 - protection against fake payment claims
 
@@ -72,7 +72,7 @@ Current agent payment flows have a dangerous authority model:
 
 - Agent receives a private key or broad wallet permission.
 - Agent can pay any address unless the app adds off-chain checks.
-- Paid APIs must trust the client or build custom verification.
+- Paid APIs and MCP tools must trust the client or build custom verification.
 - Owners lack a fast, composable pause mechanism.
 - Teams have poor auditability for autonomous payments.
 
@@ -81,14 +81,14 @@ AgentGuard shifts the control point on-chain:
 - The owner defines the budget.
 - The program enforces policy before transfer.
 - The receipt PDA proves what happened.
-- The API verifies the receipt before unlocking data.
+- The API or MCP middleware verifies the receipt before unlocking data.
 - The owner can pause the agent.
 
 ## Product Packaging
 
 ### Open-Source Protocol
 
-The base Solana program and SDK remain open-source.
+The base Solana program, SDK, and demo middleware remain open-source.
 
 Purpose:
 
@@ -97,13 +97,31 @@ Purpose:
 - encourage integrations
 - make the protocol composable
 
+### AgentGuard Middleware
+
+The first post-MVP product should be `@agentguard/middleware`.
+
+Initial surfaces:
+
+- Express route protection
+- Fastify and Next.js adapters
+- MCP server middleware
+- receipt verification helpers
+- 402-style challenge builders
+
+Why it comes first:
+
+- API unlock decisions already happen in middleware.
+- API and MCP providers need drop-in verification before they need a full dashboard.
+- x402/FareMeter/Flex stacks can keep handling negotiation, schemes, wallets, or settlement while AgentGuard handles policy authorization and receipt proof.
+
 ### Developer SDK
 
 TypeScript helpers for:
 
 - PDA derivation
 - transaction builders
-- x402 challenge handling
+- middleware challenge handling
 - receipt verification
 - policy configuration
 
@@ -129,15 +147,16 @@ Features:
 
 ### API Provider Toolkit
 
-Reusable x402-style integration package for paid APIs.
+Reusable integration templates for paid APIs and MCP tools.
 
 Features:
 
+- middleware installation examples
 - challenge generation
 - receipt verification
 - merchant configuration
 - webhook support
-- settlement analytics
+- optional facilitator-compatible settlement adapters
 
 ### Enterprise Policy Hosting
 
@@ -175,12 +194,12 @@ Why it works:
 
 ### Payment Volume Fee
 
-Charge a small platform fee on processed payment volume for hosted or facilitator-integrated flows.
+Charge a small platform fee only for hosted or facilitator-integrated flows where AgentGuard operates the infrastructure.
 
 Why it works:
 
 - aligns revenue with usage
-- fits API marketplace and x402-style settlement
+- fits API marketplace and facilitator-compatible settlement
 - can remain optional for self-hosted open-source users
 
 ### Premium Monitoring And Alerts
@@ -206,25 +225,25 @@ Useful for:
 
 ## Go-To-Market
 
-### Phase 1: Solana Agent Builders
+### Phase 1: Middleware For API, MCP, And Agent Builders
+
+Target API providers, MCP tool builders, and agent app teams that need a drop-in way to protect paid resources.
+
+Tactics:
+
+- ship `@agentguard/middleware` from the demo helper
+- provide Express, Fastify, Next.js, and MCP examples
+- publish middleware-first paid API walkthroughs
+- support hackathon and devrel integrations
+
+### Phase 2: Solana Agent Builders
 
 Target builders who already need agent wallets, agent SDKs, or autonomous workflows.
 
 Tactics:
 
-- ship demo templates
-- provide SDK examples
-- publish x402-style API walkthroughs
-- support hackathon and devrel integrations
-
-### Phase 2: Paid API Providers
-
-Target APIs that want agent-native payments.
-
-Tactics:
-
-- offer a drop-in receipt verification module
-- publish examples for paid data APIs
+- provide SDK examples for `agent_pay`
+- publish policy vault setup templates
 - partner with x402 ecosystem builders
 - make "accept agent payments safely" the core pitch
 
@@ -262,6 +281,7 @@ AgentGuard is not:
 
 AgentGuard is:
 
+- middleware for policy-controlled agent payments
 - a spending firewall
 - a policy vault
 - a receipt layer
@@ -281,7 +301,7 @@ The market may take time to mature.
 Mitigation:
 
 - start with developer tooling
-- support x402-style flows
+- support middleware-first paid resource flows
 - integrate with early Solana agent builders
 - keep the protocol open-source and composable
 
@@ -297,52 +317,54 @@ Mitigation:
 - position as infrastructure wallets can integrate
 - build API provider verification and analytics
 
-### Full x402 Facilitators May Own The Flow
+### Facilitator Stacks May Add Policy
 
 Risk:
 
-Facilitators may bundle policy, settlement, and verification.
+x402, FareMeter, Flex, or other facilitator stacks may bundle policy, settlement, and verification.
 
 Mitigation:
 
-- make AgentGuard the policy module for Solana settlement
-- expose reusable SDK and receipt primitives
+- make AgentGuard the middleware and policy module for Solana settlement
+- expose reusable middleware, SDK, and receipt primitives
 - integrate rather than compete directly
 
 ## 30/60/90 Day Roadmap
 
 ### First 30 Days
 
+- Extract the demo helper into `@agentguard/middleware`.
+- Ship Express route protection and receipt verification examples.
+- Publish a middleware-first architecture guide.
 - Deploy MVP to devnet.
-- Add wallet-connected dashboard actions.
 - Improve receipt verification and request metadata.
-- Publish SDK examples.
-- Record demo video and developer walkthrough.
 
 ### First 60 Days
 
+- Add Fastify, Next.js, and MCP server adapters.
 - Add real USDC support.
 - Add merchant removal and withdrawal flows.
 - Add payment history and receipt views.
-- Add alerting for denied payments and budget thresholds.
-- Build API provider integration templates.
+- Add wallet-connected dashboard actions.
 
 ### First 90 Days
 
+- Add alerting for denied payments and budget thresholds.
 - Add multisig owner support.
 - Add policy templates for common agent workflows.
 - Add hosted dashboard alpha.
 - Partner with Solana agent builders and paid API providers.
-- Explore x402 facilitator compatibility.
+- Build facilitator-compatible adapters for x402/FareMeter/Flex-style stacks.
 
 ## Success Metrics
 
 Developer metrics:
 
+- middleware installs
 - SDK installs
 - demo runs
 - GitHub stars and forks
-- number of integrated demo APIs
+- number of protected API or MCP integrations
 
 Protocol metrics:
 
@@ -368,4 +390,4 @@ The core wedge is narrow and urgent:
 
 > Agents can pay, but only inside owner-defined on-chain policies.
 
-The long-term business is the control layer for agentic payment infrastructure.
+The long-term business is the middleware and control layer for agentic payment infrastructure.

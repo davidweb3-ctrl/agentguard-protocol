@@ -1,43 +1,20 @@
 import express from "express";
 
-import {
-  buildPaymentChallenge,
-  loadDemoConfig,
-  parseProofHeader,
-  validatePaymentProof,
-} from "./protocol.js";
+import { createAgentGuardMiddleware } from "./middleware.js";
+import type { AgentGuardAuthorization } from "./middleware.js";
 
 const app = express();
 const port = Number(process.env.DEMO_API_PORT ?? 8787);
+const requireAgentGuardPayment = createAgentGuardMiddleware();
 
 app.use(express.json());
 
-app.get("/paid/weather-alpha", async (req, res) => {
-  const config = loadDemoConfig();
-  const challenge = buildPaymentChallenge(config);
-  const proof = parseProofHeader(req.header("x-agentguard-proof"));
-
-  if (!proof) {
-    res.status(402).json(challenge);
-    return;
-  }
-
-  if (
-    !(await validatePaymentProof(proof, challenge, {
-      rpcUrl: config.rpcUrl,
-      verifyOnchainReceipt: config.verifyOnchainReceipt,
-    }))
-  ) {
-    res.status(402).json({
-      ...challenge,
-      errorDetail: "Invalid AgentGuard proof.",
-    });
-    return;
-  }
+app.get("/paid/weather-alpha", requireAgentGuardPayment, (_req, res) => {
+  const authorization = res.locals.agentGuard as AgentGuardAuthorization;
 
   res.json({
     ok: true,
-    proof,
+    proof: authorization.proof,
     data: {
       signal: "paid API response unlocked by AgentGuard receipt",
       source: "weather-alpha",
@@ -46,5 +23,5 @@ app.get("/paid/weather-alpha", async (req, res) => {
 });
 
 app.listen(port, () => {
-  console.log(`AgentGuard x402 demo API listening on ${port}`);
+  console.log(`AgentGuard middleware demo API listening on ${port}`);
 });

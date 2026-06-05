@@ -1,18 +1,21 @@
 # AgentGuard Protocol
 
-Programmable spending limits for autonomous agents on Solana.
+Middleware for policy-controlled agent payments on Solana.
 
 **Give agents budgets, not private keys.**
 
-AgentGuard Protocol is a Solana-native spending firewall for AI agents. Owners fund a policy vault, define merchant allowlists and token limits, and let an autonomous agent pay only inside those on-chain rules.
+AgentGuard Protocol is a middleware-first policy layer for agent payments. APIs, MCP tools, and agent apps install AgentGuard middleware to challenge unpaid requests, verify policy-approved receipts, and unlock paid resources only after the agent pays inside owner-defined limits.
 
-The hackathon MVP demonstrates an x402-style paid API flow: the API returns an HTTP 402 challenge, the agent pays through the AgentGuard program, the program checks policy before any token transfer, and the API unlocks paid data only after verifying the on-chain receipt PDA.
+The Solana policy vault remains the enforcement backend. Owners fund a vault, allowlist merchants, set per-transaction, daily, and merchant limits, and the Anchor program checks policy before any SPL token transfer. Successful payments create a `PaymentReceipt` PDA that middleware can verify before serving protected content.
+
+The hackathon MVP keeps the existing x402-style paid API flow, but frames it as an integration example: a paid route is protected by AgentGuard middleware, the agent receives an HTTP 402-style challenge, pays through `agent_pay`, and retries with an on-chain receipt proof.
 
 ## What The MVP Proves
 
+- APIs, MCP tools, and agent apps can protect paid resources with middleware instead of custom one-off payment logic.
 - AI agents can pay on Solana without receiving unrestricted wallet access.
 - Owners can constrain agent spending with on-chain policy.
-- Paid APIs can use AgentGuard receipts as proof of payment.
+- Middleware can verify `PaymentReceipt` PDAs as proof that policy-approved payment happened.
 - Human operators can pause an agent through a Solana Action-style endpoint.
 
 ## Demo Flow
@@ -21,20 +24,22 @@ The hackathon MVP demonstrates an x402-style paid API flow: the API returns an H
 sequenceDiagram
     participant Owner
     participant Agent
-    participant API as x402 Demo API
+    participant API as API / MCP Tool
+    participant Middleware as AgentGuard Middleware
     participant Program as AgentGuard Program
     participant Merchant
 
     Owner->>Program: initialize_agent + deposit test USDC
     Owner->>Program: add_merchant + limits
     Agent->>API: GET paid resource
-    API-->>Agent: HTTP 402 challenge
+    API->>Middleware: protect paid route
+    Middleware-->>Agent: HTTP 402-style challenge
     Agent->>Program: agent_pay(amount, request_hash)
     Program->>Program: check authority, allowlist, limits, cap, paused status
     Program->>Merchant: SPL token transfer
     Program->>Program: create PaymentReceipt PDA
     Agent->>API: retry with receipt proof
-    API->>Program: verify receipt account
+    API->>Middleware: verify receipt account
     API-->>Agent: paid data
 ```
 
@@ -59,7 +64,8 @@ sequenceDiagram
   - mint and vault constraints
 - `PaymentReceipt` PDA for successful payments.
 - TypeScript SDK helpers for PDA derivation and transaction construction.
-- Express x402-style demo API.
+- Demo-scoped Express middleware helper for 402-style challenges and receipt verification.
+- x402-style demo API that uses AgentGuard middleware instead of inline route-specific payment code.
 - Agent client that handles the 402 challenge, pays, and retries.
 - Next.js dashboard view.
 - Solana Action-style pause endpoint.
@@ -96,7 +102,7 @@ pnpm --filter @agentguard/x402-demo-api seed
 set -a && source .env.demo && set +a
 ```
 
-Start the paid API:
+Start the middleware-protected paid API:
 
 ```bash
 set -a && source .env.demo && set +a
@@ -115,7 +121,7 @@ Expected result:
 - The first API request returns an HTTP 402-style challenge.
 - The agent submits `agent_pay`.
 - The program creates a `PaymentReceipt` PDA.
-- The API verifies the receipt and returns `paidStatus: 200`.
+- AgentGuard middleware verifies the receipt and the API returns `paidStatus: 200`.
 
 Run an over-limit rejection:
 
@@ -169,7 +175,7 @@ docs/                      Product docs, runbook, and demo script
 packages/sdk/              TypeScript PDA and transaction helpers
 programs/agentguard-protocol/
                            Anchor program
-services/x402-demo-api/    Demo paid API, agent client, seed scripts
+services/x402-demo-api/    Middleware-protected demo paid API, agent client, seed scripts
 tests/                     Anchor TypeScript tests
 ```
 
@@ -192,6 +198,7 @@ Agent payments need low fees, fast confirmation, cheap receipts, and composable 
 
 - Real mainnet custody.
 - Full x402 facilitator implementation.
+- Generic payment facilitator or wallet custody behavior.
 - Natural-language policy parsing.
 - Cross-chain execution.
 - DeFi strategy automation.
@@ -199,11 +206,13 @@ Agent payments need low fees, fast confirmation, cheap receipts, and composable 
 
 ## Post-MVP Roadmap
 
+- `@agentguard/middleware` package for Express/Fastify/Next.js route protection.
+- Middleware adapters for API providers, MCP tools, and agent app backends.
 - Devnet deployment with real wallet signing.
 - USDC integration.
-- Facilitator-compatible x402 settlement.
 - Dashboard-backed create, deposit, merchant, pause, and receipt views.
 - Replay-resistant request metadata and richer receipt verification.
+- Facilitator-compatible settlement adapters for x402/FareMeter/Flex-style stacks.
 - Multisig or team-owned policy administration.
 
 ## License
